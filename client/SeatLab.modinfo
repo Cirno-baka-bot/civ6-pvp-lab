@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Mod id="baf466c2-85cd-4cf8-ac39-2ee84896b409" version="1">
+  <Properties>
+    <Name>SeatLab - Local Hotseat Check</Name>
+    <Description>Read-only local hotseat diagnostic for two human slots. Writes summaries to Lua.log.</Description>
+    <Authors>PvP Lab</Authors>
+    <AffectsSavedGames>0</AffectsSavedGames>
+    <CompatibleVersions>2.0</CompatibleVersions>
+  </Properties>
+  <InGameActions>
+    <AddUserInterfaces id="SeatLabCheck">
+      <Properties><Context>InGame</Context><LoadOrder>19000</LoadOrder></Properties>
+      <File>SeatLab.xml</File>
+    </AddUserInterfaces>
+  </InGameActions>
+  <Files>
+    <File>SeatLab.xml</File>
+    <File>SeatLab.lua</File>
+  </Files>
+</Mod>

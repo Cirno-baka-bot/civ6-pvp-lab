@@ -1,0 +1,14 @@
+__pycache__/
+.venv/
+*.Civ6Save
+*.sqlite
+runs/
+/列国纪.html
+/交锋.html
+*.exe
+*.obj
+*.o
+*.bundle
+.env
+.env.*
+*.sqlite-*

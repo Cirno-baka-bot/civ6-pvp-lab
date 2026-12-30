@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Mod id="e27e0379-b5ba-4460-9f54-765b00cab155" version="1">
+  <Properties>
+    <Name>PairTrial - ISOLATED TEST ONLY</Name>
+    <Description>Experimental hotseat orders on both seats. Ends turns in the configured test only.</Description>
+    <Authors>PvP Lab</Authors>
+    <AffectsSavedGames>0</AffectsSavedGames>
+    <CompatibleVersions>2.0</CompatibleVersions>
+  </Properties>
+  <InGameActions>
+    <ReplaceUIScript id="PairTrialEntry">
+      <Properties>
+        <LuaContext>PlayerChange</LuaContext>
+        <LuaReplace>PairTrialChange.lua</LuaReplace>
+        <LoadOrder>19000</LoadOrder>
+      </Properties>
+    </ReplaceUIScript>
+    <ImportFiles id="PairTrialInclude">
+      <Properties><LoadOrder>19010</LoadOrder></Properties>
+      <File>PairTrialChange.lua</File>
+    </ImportFiles>
+    <AddUserInterfaces id="PairTrialUI">
+      <Properties><Context>InGame</Context><LoadOrder>19020</LoadOrder></Properties>
+      <File>PairTrial.xml</File>
+    </AddUserInterfaces>
+  </InGameActions>
+  <Files>
+    <File>PairTrial.xml</File>
+    <File>PairTrial.lua</File>
+    <File>PairTrialChange.lua</File>
+  </Files>
+</Mod>

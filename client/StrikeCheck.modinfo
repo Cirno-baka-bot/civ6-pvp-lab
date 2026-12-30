@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Mod id="1076ea90-d7fb-4880-986d-54c32bebbe2b" version="1">
+  <Properties>
+    <Name>StrikeCheck - Single Hotseat Snapshot</Name>
+    <Description>One local read-only probe of research, production, settlement and melee. No orders.</Description>
+    <Authors>PvP Lab</Authors>
+    <AffectsSavedGames>0</AffectsSavedGames>
+    <CompatibleVersions>2.0</CompatibleVersions>
+  </Properties>
+  <InGameActions>
+    <AddUserInterfaces id="StrikeCheckUI">
+      <Properties><Context>InGame</Context><LoadOrder>19000</LoadOrder></Properties>
+      <File>StrikeCheck.xml</File>
+    </AddUserInterfaces>
+  </InGameActions>
+  <Files>
+    <File>StrikeCheck.xml</File>
+    <File>StrikeCheck.lua</File>
+  </Files>
+</Mod>

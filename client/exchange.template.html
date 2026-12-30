@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>最后一箭 · 双局对照</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--brass:#e1c384;--dim:#acbfca;--blue:#74d4ed;--coral:#ffa990}
+body{background:radial-gradient(ellipse at 55% 30%,#173947,#0a1926 68%);margin:0;color:#f6f0df;font:15px/1.6 "Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;min-height:100vh}
+main{max-width:1080px;width:94%;margin:auto;padding:clamp(16px,4vw,48px) 0}
+header,nav,.row,.switch,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,footer,.row{justify-content:space-between}
+h1,h2,p{margin:0}
+h1{font:600 clamp(30px,4vw,42px) STKaiti,KaiTi,serif;letter-spacing:.1em;margin:4px 0 8px}
+small{color:var(--brass);font-size:13px;letter-spacing:.15em}
+header p,footer,.row span{color:var(--dim)}
+button{font:inherit;color:inherit;border:1px solid #597382;border-radius:5px;background:#112737;padding:8px 15px;min-height:42px;cursor:pointer}
+button:disabled{opacity:.42;cursor:default}
+button:hover:enabled,button[aria-pressed=true]{border-color:var(--brass);color:#ffdea2;background:#403829}
+button[aria-pressed=true]::before{content:"◆ ";font-size:11px}
+#boards{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:22px 0 14px}
+article{background:linear-gradient(#16384a,#112532);border:1px solid #586569;border-top:2px solid #c4a875;border-radius:6px;overflow:hidden;box-shadow:0 8px 22px #0002}
+.row,.caption{padding:12px 16px}
+.row{background:#102331}
+h2{font-size:16px;font-weight:500;display:flex;gap:10px;align-items:center}
+.row span{font-size:13px}
+svg{display:block;width:100%;max-height:39vh;min-height:210px}
+.caption{color:#f6e2b8;background:#0d202d;border-top:1px solid #345361;text-align:center}
+nav{border-top:1px solid #415460;padding-top:16px}
+nav span{min-width:86px;text-align:center}
+#play{color:#162231;background:#e4c58d;border-color:#e4c58d;min-width:78px}
+#play:hover{background:#f9dca6}
+input{accent-color:var(--brass);flex:1;min-width:90px;cursor:pointer;height:28px}
+footer{margin-top:18px;font-size:13px}
+#note{padding:12px 0 0;color:#eedbb7}
+@media(max-width:740px){#boards{grid-template-columns:1fr;gap:10px;margin:12px 0}svg{max-height:25vh;min-height:163px}header{gap:14px}button{font-size:14px;padding:6px 11px;min-height:44px}.row,.caption{padding:7px 10px}.row span{font-size:12px}nav{justify-content:center;gap:6px}input{flex-basis:100%;order:-1}nav span{font-size:13px;min-width:60px}.caption{font-size:14px}h2{font-size:15px}}
+</style>
+<main>
+<header>
+<div><small>战术实验　 /　03 对 03</small><h1>最后一箭</h1><p>两局起手相同，交换新旧模型。每席按出箭顺序使用相同的随机数。</p></div>
+<div class="switch"><button id="win">新版胜例</button><button id="loss">新版败例</button></div>
+</header>
+<div id="boards"></div>
+<nav aria-label="逐箭对照">
+<button id="prev">上一箭</button><button id="play">播放</button><button id="next">下一箭</button>
+<span id="step"></span><input id="slider" type="range" min="0" aria-label="已射箭数"><button id="jump">看分歧</button>
+</nav>
+<p id="note" aria-live="polite"></p>
+<footer><div>固定阵地模拟 · 全员互相可射 · 每人每轮一箭 · 图中数字为剩余生命</div><div id="seed"></div></footer>
+</main>
+<script>
+const examples=__EXAMPLES__;
+const el=id=>document.getElementById(id);
+let scene=0,step=5,timer=null;
+const name=(side,i)=>(side?'乙':'甲')+(i+1);
+function pane(fight,k){
+ const hp=examples[scene].initial.map(a=>a.slice());
+ const fired=fight.shots.slice(0,step);
+ for(const [,s,,j,,after] of fired)hp[1-s][j]=after;
+ const [round,s,i,j,before,after]=fired.at(-1)||[1,-1];
+ const ended=step>=fight.shots.length;
+ const color=['var(--blue)','var(--coral)'];
+ const model=side=>side===k?'旧版':'新版';
+ const x=u=>146+126*u,y=side=>side?218:54;
+ let shape='<defs><pattern id="dots'+k+'" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="1" fill="#466472" opacity=".45"/></pattern></defs><rect width="500" height="272" fill="url(#dots'+k+')"/>';
+ if(step){
+  const ax=x(i),bx=x(j),ay=s?176:96,by=s?96:176,dir=s?-1:1;
+  shape+='<path fill="none" stroke="#ffdb87" stroke-width="2.5" d="M'+ax+' '+ay+' C'+ax+' 136 '+bx+' 136 '+bx+' '+by+'"/><path fill="#ffdb87" d="M'+bx+' '+by+'l-6 '+(-13*dir)+'h12Z"/>';
+ }
+ for(let a=0;a<2;a++){
+  const top=y(a);
+  shape+='<g fill="'+color[a]+'" font-size="19"><text x="21" y="'+(top-4)+'">'+(a?'乙 · 后手':'甲 · 先手')+'</text><text x="21" y="'+(top+20)+'" fill="#d2dfe2">'+model(a)+'</text></g>';
+  hp[a].forEach((h,b)=>{
+   const hit=a===1-s&&b===j,shot=a===s&&b===i,ink=hit||shot?'#ffe2a0':color[a];
+   shape+='<g transform="translate('+x(b)+','+top+')" text-anchor="middle" opacity="'+(h||hit?1:.46)+'">'+
+    '<circle r="31" fill="#0a1c2b" stroke="'+ink+'" stroke-width="'+(hit||shot?3:1)+'"/>'+
+    '<text y="-6" font-size="16" fill="'+ink+'">'+name(a,b)+'</text><text y="17" font-size="21" font-weight="600" fill="#fff5de">'+(h||'阵亡')+'</text>'+
+    '<rect x="-35" y="34" width="70" height="5" rx="2" fill="#091827"/><rect x="-35" y="34" width="'+(.7*h)+'" height="5" rx="2" fill="'+color[a]+'"/>';
+   if(hit)shape+='<text x="44" y="6" text-anchor="start" font-size="19" fill="#ffd286">−'+(before-after)+'</text>';
+   shape+='</g>';
+  });
+ }
+ const caption=step?name(s,i)+' 射击 '+name(1-s,j)+'　'+before+' → '+after+(after?'':'　击杀'):'双方就位';
+ const status=ended?model(fight.winner)+'获胜 · '+(fight.winner?'乙':'甲')+'方':'第 '+round+' 轮　'+(s<0?'开局':s?'乙方行动':'甲方行动');
+ return '<article><div class="row"><h2>'+(k?'第二局　新版先手':'第一局　新版后手')+'</h2><span>'+status+'</span></div><svg viewBox="0 0 500 272" role="img" aria-label="'+hp.map((list,a)=>list.map((v,u)=>name(a,u)+' 剩余 '+v).join('，')).join('，')+'">'+shape+'</svg><div class="caption">'+caption+'</div></article>';
+}
+function pause(){clearInterval(timer);timer=null;el('play').textContent='播放'}
+function draw(){
+ const data=examples[scene],limit=Math.max(...data.fights.map(f=>f.shots.length));
+ step=Math.min(limit,Math.max(0,step));
+ el('win').setAttribute('aria-pressed',scene===0);
+ el('loss').setAttribute('aria-pressed',scene===1);
+ el('boards').innerHTML=data.fights.map(pane).join('');
+ el('slider').max=limit;el('slider').value=step;
+ el('step').textContent=step+' / '+limit+' 箭';
+ el('prev').disabled=!step;el('next').disabled=step===limit;
+ el('seed').textContent='局面编号 '+data.seed;
+ el('note').textContent=step===5?(scene?'第 5 箭，乙3 由新版控制时选择了 41 血的甲1。旧版选择了 57 血的甲2，最终旧版两局都赢了。':'第 5 箭，乙2 由新版控制时选择了 51 血的甲1。旧版选择了 73 血的甲3，最终新版两局都赢了。'):step<5?'两局前四箭完全相同。':'两局按总箭数同步。先结束的一局停留在最后一箭。';
+ if(step===limit)pause();
+}
+function go(n){pause();step=n;draw()}
+el('prev').onclick=()=>go(step-1);el('next').onclick=()=>go(step+1);
+el('slider').oninput=e=>go(+e.target.value);
+el('win').onclick=()=>{scene=0;go(5)};el('loss').onclick=()=>{scene=1;go(5)};
+el('jump').onclick=()=>go(5);
+el('play').onclick=()=>{
+ if(timer!==null)return pause();
+ if(el('next').disabled)go(0);
+ el('play').textContent='暂停';
+ timer=setInterval(()=>{step++;draw()},1100);
+};
+draw();
+</script>
+</html>

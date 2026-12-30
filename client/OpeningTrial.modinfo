@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Mod id="03be70d3-2b88-47d9-962a-90ae61e3d9d2" version="1">
+  <Properties>
+    <Name>OpeningTrial - ISOLATED TEST ONLY</Name>
+    <Description>Issues up to four first-turn orders in the configured local hotseat test. No end turn.</Description>
+    <Authors>PvP Lab</Authors>
+    <AffectsSavedGames>0</AffectsSavedGames>
+    <CompatibleVersions>2.0</CompatibleVersions>
+  </Properties>
+  <InGameActions>
+    <AddUserInterfaces id="OpeningTrialUI">
+      <Properties><Context>InGame</Context><LoadOrder>19000</LoadOrder></Properties>
+      <File>OpeningTrial.xml</File>
+    </AddUserInterfaces>
+  </InGameActions>
+  <Files>
+    <File>OpeningTrial.xml</File>
+    <File>OpeningTrial.lua</File>
+  </Files>
+</Mod>

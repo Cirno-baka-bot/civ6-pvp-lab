@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Mod id="b62b8fea-785a-408c-82eb-4348881d13a8" version="1">
+  <Properties>
+    <Name>PvP Lab - One shot growth check</Name>
+    <Description>One local hotseat growth reading. Only for the dedicated test guest.</Description>
+    <Authors>PvP Lab</Authors>
+    <AffectsSavedGames>0</AffectsSavedGames>
+    <CompatibleVersions>2.0</CompatibleVersions>
+  </Properties>
+  <InGameActions>
+    <AddUserInterfaces id="GrowthCheckUI">
+      <Properties><Context>InGame</Context></Properties>
+      <File>GrowthCheck.xml</File>
+    </AddUserInterfaces>
+  </InGameActions>
+  <Files>
+    <File>GrowthCheck.xml</File>
+    <File>GrowthCheck.lua</File>
+  </Files>
+</Mod>

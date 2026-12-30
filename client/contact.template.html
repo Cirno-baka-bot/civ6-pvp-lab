@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>谁先减员 · 双战士接战复盘</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#edcf8e;--ink:#f5edd8;--faint:#b4c6c7;--line:#435356;--blue:#7bd5f4;--red:#ffa388}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 23%,#183441 0,#091723 73%);color:var(--ink);font:15px/1.6 "Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1080px,95%);margin:auto;padding:26px 0}
+header,.tools,.row,footer,.bar,.group{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+header{border-bottom:1px solid #9c865a;padding:0 0 14px}
+h1,h2,p{margin:0}h1,h2{font-family:STSong,SimSun,serif;letter-spacing:.08em}
+h1{font-size:32px}h2{font-size:20px}
+small,footer,p{color:var(--faint);font-size:14px}
+strong,.gold{color:var(--gold)}
+strong{font:600 25px Georgia,serif}
+button,select,input{font:inherit;color:inherit;accent-color:var(--gold);min-width:0}
+button,select,input[type=number]{background:#132e3c;border:1px solid #586c70;border-radius:4px;padding:7px 12px;min-height:42px}
+button,select{cursor:pointer}button:hover,select:hover{border-color:var(--gold)}
+button:disabled{opacity:.5;cursor:default}
+#play{background:var(--gold);color:#152732;font-weight:700}
+#number{width:104px}
+.tools{margin:18px 0}.group{gap:7px}
+#boards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+article{border:1px solid #63716c;background:#102735;box-shadow:0 12px 40px #03101d59;border-radius:6px;overflow:hidden}
+.row{padding:13px 18px;background:linear-gradient(110deg,#1e4252,#122431);gap:4px}
+.label{font-size:14px;color:var(--gold)}
+.field{position:relative;background:radial-gradient(ellipse at center,#345143,#1a3636 68%,#152b33);isolation:isolate}
+svg{width:100%;display:block}
+.event{padding:13px 18px;border-top:1px solid #516054;min-height:90px}
+.event b{font-size:18px}.event p{margin-top:4px}
+.blue{color:var(--blue)}.red{color:var(--red)}
+.bar{padding:18px 0}.bar input{flex:1;height:36px;margin:0;min-width:110px}
+.bar output{min-width:80px;text-align:center}
+footer{border-top:1px solid var(--line);padding-top:12px;justify-content:start;gap:4px 18px}
+footer p{width:100%}
+@media(max-width:820px){#boards{gap:8px}main{padding:14px 0}.row,.event{padding:9px 12px}h2{font-size:18px}.tools{gap:8px;margin:12px 0}}
+@media(max-width:690px){#boards{grid-template-columns:1fr}.tools,.bar{gap:7px}.bar{position:sticky;bottom:0;background:#0e212ffa;border-top:1px solid var(--line);padding:10px 0}.bar input{order:-2;flex-basis:66%}.bar output{order:-1}button,select,input[type=number]{min-height:44px;padding:6px 9px}.event{min-height:72px}.event b{font-size:16px}h1{font-size:27px}header{gap:5px}.field svg{max-height:245px}#choice,.group{width:100%}}
+@media(max-width:690px){main{display:flex;flex-direction:column}#boards{order:1}footer{order:2;margin-top:14px}.bar{position:static;background:none}}
+</style>
+<main>
+<header><div><small class="gold">单挑研究　/　近战 18　·　离线推演</small><h1>谁先减员</h1></div>
+<div><strong id="score"></strong>　换边得分率<p id="summary"></p></div></header>
+<div class="tools">
+<select aria-label="按换边结果筛选" id="filter"></select>
+<div class="group"><button id="back">上一组</button><input type="number" id="number" min="2400000" max="2416383" value="2400072" aria-label="样本编号"><button id="forth">下一组</button></div>
+<select id="choice" aria-label="右侧对照方式"><option value="1">换边看模型后手</option><option value="2">固定对手，只换蓝方策略</option></select>
+</div>
+<div id="boards" aria-live="polite"></div>
+<div class="bar"><button id="play">播放</button><button id="prev">上一步</button><input aria-label="逐步回放" id="slider" type="range" min="0" value="1"><button id="next">下一步</button><output id="status"></output></div>
+<footer><span class="blue">蓝方先行动</span><span class="red">红方后行动</span><span>虚线代表可以交手，箭头标出本次攻击。数字为剩余生命。</span>
+<p>双方各有两名战士，每人最多攻击一次。首名战士阵亡即结束，双方都存活各得半分。只比较这次交手，不包含移动、治疗或整局胜负。</p>
+<p>编号策略按单位编号出手，优先选当下击杀概率减阵亡概率最高的目标。两边共用初始血量和伤害抽样。固定对手时的右图仅供对照，不计入上方得分。</p></footer>
+</main>
+<script>
+'use strict'
+const $=id=>document.getElementById(id),data=Uint8Array.from(atob('__EVENTS__'),ch=>ch.charCodeAt(0))
+const N=16384,base=2400000,all=[[],[],[],[]],fmt=n=>n.toLocaleString('zh-CN')
+if(data.length!==41*N)throw Error('数据长度不匹配')
+function decode(n,game){
+ const start=n*41,hp=Array.from(data.slice(start,start+4)),missing=data[start+4]-1
+ const steps=[{hp:[...hp]}]
+ for(let off=start+5+game*12,j=0;j<4;j++,off+=3){
+  const code=data[off]
+  if(code===255)break
+  if(code>=8){steps.push({hp:[...hp],pass:code-8});continue}
+  const side=code>>2,a=code>>1,b=2*(1-side)+(code%2)
+  const before=[hp[a],hp[b]]
+  hp[a]=data[off+1];hp[b]=data[off+2]
+  steps.push({a,b,hp:[...hp],before})
+ }
+ const lost=hp.indexOf(0)
+ return {steps,missing,result:lost<0?0:lost<2?-1:1}
+}
+let wins=0,ties=0
+for(let n=0;n<N;n++){
+ const a=decode(n,0).result,b=-decode(n,1).result
+ wins+=Number(a===1)+Number(b===1);ties+=Number(!a)+Number(!b)
+ all[0].push(n);all[a+b>0?1:a+b<0?2:3].push(n)
+}
+$('score').textContent=((wins+ties/2)*50/N).toFixed(2)+'%'
+$('summary').textContent=fmt(wins)+' 胜　'+fmt(2*N-wins-ties)+' 负　'+fmt(ties)+' 未减员'
+;['全部样本','模型占优','模型吃亏','换边打平'].forEach((s,i)=>$('filter').add(new Option(s+' · '+fmt(all[i].length)+' 组',i)))
+const labels=['蓝一','蓝二','红一','红二'],colors=['#81dfff','#ffa588'],pos=[[99,76],[99,220],[381,76],[381,220]]
+function field(s,missing,id){
+ const parts=['<svg viewBox="0 0 480 296" role="img" aria-label="'+labels.map((x,i)=>x+'剩余'+s.hp[i]+'血').join('，')+'"><defs><pattern id="grid'+id+'" width="104" height="60" patternUnits="userSpaceOnUse"><path d="M0 30L17 0H52L69 30L52 60H17L0 30H-35M69 30H104" stroke="#b7d8af" stroke-opacity=".16" fill="none"/></pattern></defs><rect width="480" height="296" fill="url(#grid'+id+')"/>']
+ for(let i=0;i<4;i++){
+  if(i===missing)continue
+  const [x,y]=pos[i>>1],[u,v]=pos[2+i%2]
+  parts.push('<path d="M'+x+' '+y+'L'+u+' '+v+'" stroke="#c9dec5" stroke-width="2" opacity=".4" stroke-dasharray="4 6"/>')
+ }
+ if(s.before){
+  const [x,y]=pos[s.a],[u,v]=pos[s.b],angle=Math.atan2(v-y,u-x)*180/Math.PI,len=Math.hypot(u-x,v-y)-80
+  parts.push('<g transform="translate('+x+' '+y+') rotate('+angle+')"><path d="M66 0H'+len+'" stroke="#ffe0a0" stroke-width="5"/><path fill="#ffe0a0" d="M'+len+' 0l-14 -11l26 11l-26 11Z"/></g>')
+ }
+ s.hp.forEach((hp,i)=>{
+  const [x,y]=pos[i],side=i>>1,c=colors[side],active=i===s.a||i===s.b
+  parts.push('<g transform="translate('+x+' '+y+')" text-anchor="middle"><circle r="48" fill="#112536" stroke="'+(active?'#ffdf96':'#839d94')+'" stroke-width="'+(active?3:1)+'"/>')
+  parts.push('<circle r="42" stroke="#304452" stroke-width="6" fill="none"/><circle r="42" transform="rotate(-90)" pathLength="100" stroke="'+c+'" stroke-width="6" stroke-dasharray="'+hp+' 100" fill="none"/>')
+  parts.push('<path d="M-13 -28L0 -32L13 -28L11 -14L0 -6L-11 -14Z" fill="'+c+'"/><path d="M0 -28V-11L8 -17L9 -25Z" fill="#183749"/>')
+  parts.push('<text y="23" font-size="24" fill="#fff5dd" font-weight="bold">'+(hp||'阵亡')+'</text><text y="68" font-size="18" fill="'+c+'">'+labels[i]+'</text>')
+  if(active)parts.push('<text x="'+(side?70:-70)+'" y="6" fill="#ffdd9a" font-size="18" font-weight="bold">−'+(s.before[Number(i===s.b)]-hp)+'</text>')
+  parts.push('</g>')
+ })
+ return parts.join('')+'</svg>'
+}
+function panel(g,id,t){
+ const k=Math.min(t,g.steps.length-1),s=g.steps[k],done=k===g.steps.length-1
+ const name=['蓝方用模型','红方用模型','双方按编号'][id]
+ const result=done?(g.result===0?'无人阵亡':g.result>0?'红方先减员':'蓝方先减员'):(k?'第 '+k+' 步':'开战前')
+ let title='双方就位',note=g.missing===-1?'四组对位均可交手':labels[g.missing>>1]+'和'+labels[2+g.missing%2]+'无法交手'
+ if(s.pass!==undefined){title=(s.pass?'红方':'蓝方')+'停止出手';note='可选攻击的阵亡风险均高于击杀机会'}
+ if(s.before){
+  const unit=i=>'<span class="'+(i<2?'blue':'red')+'">'+labels[i]+'</span>'
+  title=unit(s.a)+' 攻击 '+unit(s.b)
+  note='攻击方 '+s.before[0]+' → '+s.hp[s.a]+'　防守方 '+s.before[1]+' → '+s.hp[s.b]
+ }
+ return '<article><div class="row"><h2>'+name+'</h2><span class="label">'+result+'</span></div><div class="field">'+field(s,g.missing,id)+'</div><div class="event"><b>'+title+'</b><p>'+note+'</p></div></article>'
+}
+let n=72,t=1,timer=null,max=0
+function draw(){
+ const id=Number($('choice').value),a=decode(n,0),b=decode(n,id)
+ max=Math.max(a.steps.length,b.steps.length)-1;t=Math.min(t,max)
+ $('slider').max=max;$('slider').value=t
+ $('prev').disabled=!t;$('next').disabled=t===max
+ $('status').textContent='第 '+t+' / '+max+' 步'
+ $('boards').innerHTML=panel(a,0,t)+panel(b,id,t)
+ if(t===max)stop()
+}
+function stop(){clearInterval(timer);timer=null;$('play').textContent='播放'}
+function choose(index){stop();n=index;t=0;$('number').value=n+base;draw()}
+function group(){return all[Number($('filter').value)]}
+function shift(d){const list=group();choose(list[(list.indexOf(n)+d+list.length)%list.length])}
+$('back').onclick=()=>shift(-1);$('forth').onclick=()=>shift(1)
+$('filter').onchange=()=>choose(group()[0])
+$('choice').onchange=()=>{stop();draw()}
+$('number').onchange=()=>{
+ const i=$('number').valueAsNumber-base
+ if(!Number.isInteger(i)||i<0||i>=N){$('number').value=base+n;return}
+ if(!group().includes(i))$('filter').value='0'
+ choose(i)
+}
+$('slider').oninput=e=>{stop();t=e.target.valueAsNumber;draw()}
+$('next').onclick=()=>{stop();t++;draw()}
+$('prev').onclick=()=>{stop();t--;draw()}
+$('play').onclick=()=>{
+ if(timer)return stop()
+ if(t===max){t=0;draw()}
+ $('play').textContent='暂停';timer=setInterval(()=>{t++;draw()},1350)
+}
+draw()
+</script>
+</html>
